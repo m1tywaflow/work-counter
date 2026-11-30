@@ -40,7 +40,7 @@ function todayString(): string {
 }
 
 const fieldBase =
-  "block h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border border-zinc-300 bg-zinc-50 px-3 text-center text-lg font-semibold text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-center [&::-webkit-datetime-edit]:p-0";
+  "block h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border border-zinc-300 bg-zinc-50 px-3 text-center text-lg font-semibold tabular-nums text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-center [&::-webkit-datetime-edit]:p-0";
 
 type TimeFieldProps = {
   label: string;
@@ -148,7 +148,7 @@ export default function Home() {
   const sum = entries.reduce((acc, e) => acc + e.minutes, 0);
 
   return (
-    <div className="flex min-h-screen justify-center overflow-x-hidden bg-zinc-100 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] dark:bg-zinc-950">
+    <div className="flex min-h-screen justify-center overflow-x-hidden bg-zinc-100 px-4 pb-[max(7rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] dark:bg-zinc-950">
       <main className="w-full min-w-0 max-w-md">
         <div className="overflow-hidden rounded-3xl bg-white p-5 shadow-xl sm:p-8 dark:bg-zinc-900">
           <h1 className="text-center text-2xl font-bold text-zinc-900 dark:text-zinc-50">
@@ -175,13 +175,13 @@ export default function Home() {
             <TimeField label="To" value={to} onChange={setTo} />
           </div>
 
-          <div className="mt-6 rounded-2xl bg-blue-600 p-5 text-center text-white">
+          <div className="mt-6 flex min-h-[7.5rem] flex-col items-center justify-center rounded-2xl bg-blue-600 p-5 text-center text-white">
             {total === null ? (
               <p className="text-base opacity-90">Заполни оба поля времени</p>
             ) : (
               <>
                 <p className="text-sm opacity-80">Отработано</p>
-                <p className="mt-1 text-4xl font-bold sm:text-5xl">
+                <p className="mt-1 text-4xl font-bold tabular-nums">
                   {formatDuration(total)}
                 </p>
                 {overnight && (
@@ -197,7 +197,7 @@ export default function Home() {
             <button
               type="button"
               onClick={reset}
-              className="rounded-2xl border border-zinc-300 py-3 text-base font-medium text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.98] dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="h-14 rounded-2xl border border-zinc-300 text-base font-medium text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.98] dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               Сбросить
             </button>
@@ -205,7 +205,7 @@ export default function Home() {
               type="button"
               onClick={addEntry}
               disabled={total === null}
-              className="col-span-2 rounded-2xl bg-emerald-600 py-3 text-base font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              className="col-span-2 h-14 rounded-2xl bg-emerald-600 text-base font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Записать
             </button>
@@ -234,33 +234,31 @@ export default function Home() {
             </p>
           ) : (
             <>
-              <ul className="mt-4 flex max-h-[17rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1">
+              <ul className="mt-4 flex max-h-[17.5rem] flex-col gap-2 overflow-y-auto overscroll-contain">
                 {sorted.map((e) => (
                   <li
                     key={e.id}
-                    className="flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800"
+                    className="grid h-[4.25rem] shrink-0 grid-cols-[1fr_auto_2.25rem] items-center gap-3 rounded-2xl bg-zinc-50 pl-4 pr-2 dark:bg-zinc-800"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      <p className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
                         {formatDate(e.date)}
                       </p>
-                      <p className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
+                      <p className="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
                         {e.from} – {e.to}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <p className="whitespace-nowrap text-base font-bold text-blue-600 dark:text-blue-400">
-                        {formatDuration(e.minutes)}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => removeEntry(e.id)}
-                        aria-label="Удалить запись"
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl text-zinc-400 transition hover:bg-zinc-200 hover:text-red-600 dark:hover:bg-zinc-700"
-                      >
-                        ×
-                      </button>
-                    </div>
+                    <p className="whitespace-nowrap text-right text-base font-bold tabular-nums text-blue-600 dark:text-blue-400">
+                      {formatDuration(e.minutes)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => removeEntry(e.id)}
+                      aria-label="Удалить запись"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-xl leading-none text-zinc-400 transition hover:bg-zinc-200 hover:text-red-600 dark:hover:bg-zinc-700"
+                    >
+                      ×
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -270,7 +268,9 @@ export default function Home() {
                   Итого за {entries.length}{" "}
                   {entries.length === 1 ? "запись" : "записей"}
                 </p>
-                <p className="mt-1 text-2xl font-bold">{formatDuration(sum)}</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">
+                  {formatDuration(sum)}
+                </p>
               </div>
             </>
           )}
