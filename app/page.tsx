@@ -39,8 +39,37 @@ function todayString(): string {
   return `${y}-${m}-${d}`;
 }
 
-const inputClass =
-  "w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-3 py-4 text-center text-xl font-semibold text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50";
+const fieldBase =
+  "block h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border border-zinc-300 bg-zinc-50 px-3 text-center text-lg font-semibold text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-center [&::-webkit-datetime-edit]:p-0";
+
+type TimeFieldProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+function TimeField({ label, value, onChange }: TimeFieldProps) {
+  return (
+    <label className="flex min-w-0 flex-col gap-2">
+      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+        {label}
+      </span>
+      <div className="relative min-w-0">
+        <input
+          type="time"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${fieldBase} text-xl ${value ? "" : "text-transparent"}`}
+        />
+        {!value && (
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xl font-semibold text-zinc-400 dark:text-zinc-500">
+            --:--
+          </span>
+        )}
+      </div>
+    </label>
+  );
+}
 
 export default function Home() {
   const [from, setFrom] = useState("");
@@ -119,9 +148,9 @@ export default function Home() {
   const sum = entries.reduce((acc, e) => acc + e.minutes, 0);
 
   return (
-    <div className="flex min-h-screen justify-center bg-zinc-100 px-4 py-8 dark:bg-zinc-950">
-      <main className="w-full max-w-md">
-        <div className="rounded-3xl bg-white p-6 shadow-xl sm:p-8 dark:bg-zinc-900">
+    <div className="flex min-h-screen justify-center overflow-x-hidden bg-zinc-100 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] dark:bg-zinc-950">
+      <main className="w-full min-w-0 max-w-md">
+        <div className="overflow-hidden rounded-3xl bg-white p-5 shadow-xl sm:p-8 dark:bg-zinc-900">
           <h1 className="text-center text-2xl font-bold text-zinc-900 dark:text-zinc-50">
             Рабочее время
           </h1>
@@ -129,7 +158,7 @@ export default function Home() {
             Укажи, когда начал и закончил
           </p>
 
-          <label className="mt-6 flex flex-col gap-2">
+          <label className="mt-6 flex min-w-0 flex-col gap-2">
             <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
               Дата
             </span>
@@ -137,34 +166,13 @@ export default function Home() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-2xl border border-zinc-300 bg-zinc-50 px-3 py-3 text-center text-lg font-semibold text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+              className={fieldBase}
             />
           </label>
 
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-                From
-              </span>
-              <input
-                type="time"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                className={inputClass}
-              />
-            </label>
-
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-                To
-              </span>
-              <input
-                type="time"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                className={inputClass}
-              />
-            </label>
+            <TimeField label="From" value={from} onChange={setFrom} />
+            <TimeField label="To" value={to} onChange={setTo} />
           </div>
 
           <div className="mt-6 rounded-2xl bg-blue-600 p-5 text-center text-white">
@@ -204,7 +212,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="mt-6 rounded-3xl bg-white p-6 shadow-xl sm:p-8 dark:bg-zinc-900">
+        <div className="mt-6 overflow-hidden rounded-3xl bg-white p-5 shadow-xl sm:p-8 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
               Записано
@@ -240,8 +248,8 @@ export default function Home() {
                         {e.from} – {e.to}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <p className="text-base font-bold text-blue-600 dark:text-blue-400">
+                    <div className="flex items-center gap-2">
+                      <p className="whitespace-nowrap text-base font-bold text-blue-600 dark:text-blue-400">
                         {formatDuration(e.minutes)}
                       </p>
                       <button
