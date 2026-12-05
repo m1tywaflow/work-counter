@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 type Entry = {
   id: string;
@@ -12,11 +12,18 @@ type Entry = {
 
 const STORAGE_KEY = "work-time-entries";
 
-function toMinutes(value: string): number | null {
-  if (!value) return null;
-  const [h, m] = value.split(":").map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
+function parseTime(value: string) {
+  const match = /^(\d{1,2}):(\d{2})$|^(\d{2})(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+
+  const hours = match[1] ?? match[3];
+  const minutes = match[2] ?? match[4];
+  if (Number(hours) > 23 || Number(minutes) > 59) return null;
+
+  return {
+    value: `${hours.padStart(2, "0")}:${minutes}`,
+    minutes: Number(hours) * 60 + Number(minutes),
+  };
 }
 
 function formatDuration(total: number): string {
@@ -40,7 +47,11 @@ function todayString(): string {
 }
 
 const fieldBase =
-  "block h-14 w-full min-w-0 max-w-full appearance-none rounded-2xl border border-zinc-300 bg-zinc-50 px-3 text-center text-lg font-semibold tabular-nums text-zinc-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-center [&::-webkit-datetime-edit]:p-0";
+  "block h-13 w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-left text-base font-semibold tabular-nums text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50";
+
+const labelClass = "text-sm font-semibold text-slate-700 dark:text-slate-300";
+const cardClass =
+  "rounded-3xl border border-slate-200/90 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900";
 
 type TimeFieldProps = {
   label: string;
@@ -49,25 +60,57 @@ type TimeFieldProps = {
 };
 
 function TimeField({ label, value, onChange }: TimeFieldProps) {
+  const id = useId();
+  const time = parseTime(value);
+  const invalid = value.trim() !== "" && !time;
+
   return (
-    <label className="flex min-w-0 flex-col gap-2">
-      <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-        {label}
-      </span>
-      <div className="relative min-w-0">
+    <div className="group flex min-w-0 flex-col gap-2">
+      <label htmlFor={id} className={labelClass}>{label}</label>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_3.25rem] gap-2">
         <input
-          type="time"
+          id={id}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="ЧЧ:ММ"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`${fieldBase} text-xl ${value ? "" : "text-transparent"}`}
+          onBlur={() => {
+            if (time) onChange(time.value);
+          }}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `${id}-error` : "time-hint"}
+          className={`${fieldBase} text-xl placeholder:text-base placeholder:font-normal placeholder:text-slate-500 dark:placeholder:text-slate-400`}
         />
-        {!value && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-xl font-semibold text-zinc-400 dark:text-zinc-500">
-            --:--
-          </span>
-        )}
+        <div className="relative grid h-13 min-w-0 place-items-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 transition hover:bg-indigo-100 focus-within:ring-3 focus-within:ring-indigo-500/30 dark:border-indigo-400/25 dark:bg-indigo-400/10 dark:text-indigo-300 dark:hover:bg-indigo-400/20">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+          <input
+            type="time"
+            aria-label={`Выбрать время — ${label.toLowerCase()}`}
+            value={time?.value ?? ""}
+            onChange={(e) => onChange(e.target.value)}
+            onClick={(e) => {
+              const picker = e.currentTarget;
+              try {
+                picker.showPicker?.();
+              } catch {
+                // Browsers without a programmatic time picker use the native control.
+              }
+            }}
+            className="absolute inset-0 h-full w-full min-w-0 cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-auto [&::-webkit-calendar-picker-indicator]:w-auto [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+          />
+        </div>
       </div>
-    </label>
+      {invalid && (
+        <p id={`${id}-error`} className="text-xs text-rose-700 group-focus-within:sr-only dark:text-rose-300">
+          Введи время от 00:00 до 23:59
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -99,14 +142,14 @@ export default function Home() {
     } catch {}
   }, [entries, loaded]);
 
-  const start = toMinutes(from);
-  const end = toMinutes(to);
+  const start = parseTime(from);
+  const end = parseTime(to);
 
   let total: number | null = null;
   let overnight = false;
 
-  if (start !== null && end !== null) {
-    let diff = end - start;
+  if (start && end) {
+    let diff = end.minutes - start.minutes;
     if (diff < 0) {
       diff += 24 * 60;
       overnight = true;
@@ -115,12 +158,12 @@ export default function Home() {
   }
 
   const addEntry = () => {
-    if (total === null) return;
+    if (total === null || !start || !end || !loaded) return;
     const entry: Entry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       date: date || todayString(),
-      from,
-      to,
+      from: start.value,
+      to: end.value,
       minutes: total,
     };
     setEntries((prev) => [...prev, entry]);
@@ -148,48 +191,42 @@ export default function Home() {
   const sum = entries.reduce((acc, e) => acc + e.minutes, 0);
 
   return (
-    <div className="flex min-h-screen justify-center overflow-x-hidden bg-zinc-100 px-4 pb-[max(7rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] dark:bg-zinc-950">
-      <main className="w-full min-w-0 max-w-md">
-        <div className="overflow-hidden rounded-3xl bg-white p-5 shadow-xl sm:p-8 dark:bg-zinc-900">
-          <h1 className="text-center text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+    <div className="flex min-h-dvh justify-center px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.75rem,env(safe-area-inset-top))] sm:pt-12">
+      <main className="w-full min-w-0 max-w-xl">
+        <header className="mb-5 sm:mb-7">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl dark:text-white">
             Рабочее время
           </h1>
-          <p className="mt-1 text-center text-sm text-zinc-500 dark:text-zinc-400">
-            Укажи, когда начал и закончил
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Укажи начало и конец смены
           </p>
-
-          <label className="mt-6 flex min-w-0 flex-col gap-2">
-            <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-              Дата
-            </span>
+        </header>
+        <section className={cardClass} aria-label="Расчёт рабочего времени">
+          <label className="flex min-w-0 flex-col gap-2">
+            <span className={labelClass}>Дата</span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className={fieldBase}
+              className={`${fieldBase} max-w-full [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0`}
             />
           </label>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <TimeField label="From" value={from} onChange={setFrom} />
-            <TimeField label="To" value={to} onChange={setTo} />
+          <div className="mt-4 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
+            <TimeField label="Начало" value={from} onChange={setFrom} />
+            <TimeField label="Конец" value={to} onChange={setTo} />
           </div>
+          <p id="time-hint" className="mt-2.5 text-xs text-slate-600 dark:text-slate-400">
+            Введи 09:30 или 0930 либо нажми на часы
+          </p>
 
-          <div className="mt-6 flex min-h-[7.5rem] flex-col items-center justify-center rounded-2xl bg-blue-600 p-5 text-center text-white">
-            {total === null ? (
-              <p className="text-base opacity-90">Заполни оба поля времени</p>
-            ) : (
-              <>
-                <p className="text-sm opacity-80">Отработано</p>
-                <p className="mt-1 text-4xl font-bold tabular-nums">
-                  {formatDuration(total)}
-                </p>
-                {overnight && (
-                  <p className="mt-2 text-xs opacity-80">
-                    Смена через полночь, учтено автоматически
-                  </p>
-                )}
-              </>
+          <div aria-live="polite" className="mt-5 min-h-27 rounded-2xl bg-linear-to-br from-indigo-700 to-indigo-950 px-4 py-4 text-white sm:px-5">
+            <p className="text-sm font-medium text-indigo-100">Отработано</p>
+            <p className="mt-1 text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
+              {total === null ? "—" : formatDuration(total)}
+            </p>
+            {overnight && (
+              <p className="mt-1.5 text-xs text-indigo-100">Смена через полночь</p>
             )}
           </div>
 
@@ -197,24 +234,24 @@ export default function Home() {
             <button
               type="button"
               onClick={reset}
-              className="h-14 rounded-2xl border border-zinc-300 text-base font-medium text-zinc-700 transition hover:bg-zinc-100 active:scale-[0.98] dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="h-12 cursor-pointer rounded-xl border border-slate-200 px-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98] dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Сбросить
             </button>
             <button
               type="button"
               onClick={addEntry}
-              disabled={total === null}
-              className="col-span-2 h-14 rounded-2xl bg-emerald-600 text-base font-semibold text-white transition hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={total === null || !loaded}
+              className="col-span-2 h-12 cursor-pointer rounded-xl bg-indigo-700 text-sm font-semibold text-white transition hover:bg-indigo-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-400"
             >
               Записать
             </button>
           </div>
-        </div>
+        </section>
 
-        <div className="mt-6 overflow-hidden rounded-3xl bg-white p-5 shadow-xl sm:p-8 dark:bg-zinc-900">
+        <section className={`mt-4 sm:mt-5 ${cardClass}`} aria-labelledby="history-heading">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
+            <h2 id="history-heading" className="text-lg font-bold tracking-tight text-slate-950 dark:text-white">
               Записано
             </h2>
             {entries.length > 0 && (
@@ -229,7 +266,7 @@ export default function Home() {
           </div>
 
           {sorted.length === 0 ? (
-            <p className="mt-4 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="mt-3 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
               Пока ничего не записано
             </p>
           ) : (
@@ -238,24 +275,24 @@ export default function Home() {
                 {sorted.map((e) => (
                   <li
                     key={e.id}
-                    className="grid h-[4.25rem] shrink-0 grid-cols-[1fr_auto_2.25rem] items-center gap-3 rounded-2xl bg-zinc-50 pl-4 pr-2 dark:bg-zinc-800"
+                    className="grid min-h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-2 rounded-xl bg-slate-50 pl-3 pr-1 dark:bg-slate-800"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm tabular-nums text-zinc-500 dark:text-zinc-400">
+                      <p className="text-xs tabular-nums text-slate-600 dark:text-slate-400">
                         {formatDate(e.date)}
                       </p>
-                      <p className="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">
+                      <p className="text-sm font-semibold tabular-nums text-slate-950 dark:text-slate-50">
                         {e.from} – {e.to}
                       </p>
                     </div>
-                    <p className="whitespace-nowrap text-right text-base font-bold tabular-nums text-blue-600 dark:text-blue-400">
+                    <p className="whitespace-nowrap text-right text-sm font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
                       {formatDuration(e.minutes)}
                     </p>
                     <button
                       type="button"
                       onClick={() => removeEntry(e.id)}
                       aria-label="Удалить запись"
-                      className="flex h-9 w-9 items-center justify-center rounded-full text-xl leading-none text-zinc-400 transition hover:bg-zinc-200 hover:text-red-600 dark:hover:bg-zinc-700"
+                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl text-xl leading-none text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 dark:text-slate-400 dark:hover:bg-slate-700"
                     >
                       ×
                     </button>
@@ -263,18 +300,15 @@ export default function Home() {
                 ))}
               </ul>
 
-              <div className="mt-4 rounded-2xl bg-zinc-900 p-4 text-center text-white dark:bg-zinc-100 dark:text-zinc-900">
-                <p className="text-sm opacity-70">
-                  Итого за {entries.length}{" "}
-                  {entries.length === 1 ? "запись" : "записей"}
-                </p>
-                <p className="mt-1 text-2xl font-bold tabular-nums">
+              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Итого</p>
+                <p className="text-2xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
                   {formatDuration(sum)}
                 </p>
               </div>
             </>
           )}
-        </div>
+        </section>
       </main>
     </div>
   );
