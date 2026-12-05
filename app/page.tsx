@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type MouseEvent } from "react";
 
 type Entry = {
   id: string;
@@ -47,7 +47,18 @@ function todayString(): string {
 }
 
 const fieldBase =
-  "block h-13 w-full min-w-0 appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-left text-base font-semibold tabular-nums text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50";
+  "h-13 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-left text-base font-semibold tabular-nums text-slate-950 outline-none transition focus-within:border-indigo-500 focus-within:ring-3 focus-within:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50";
+
+const pickerClass =
+  "absolute inset-0 h-full w-full min-w-0 cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-auto [&::-webkit-calendar-picker-indicator]:w-auto [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer";
+
+function openNativePicker(event: MouseEvent<HTMLInputElement>) {
+  try {
+    event.currentTarget.showPicker?.();
+  } catch {
+    // The native input still handles taps when showPicker is unavailable.
+  }
+}
 
 const labelClass = "text-sm font-semibold text-slate-700 dark:text-slate-300";
 const cardClass =
@@ -81,7 +92,7 @@ function TimeField({ label, value, onChange }: TimeFieldProps) {
           }}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : "time-hint"}
-          className={`${fieldBase} text-xl placeholder:text-base placeholder:font-normal placeholder:text-slate-500 dark:placeholder:text-slate-400`}
+          className={`${fieldBase} block appearance-none text-xl placeholder:text-base placeholder:font-normal placeholder:text-slate-500 dark:placeholder:text-slate-400`}
         />
         <div className="relative grid h-13 min-w-0 place-items-center rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 transition hover:bg-indigo-100 focus-within:ring-3 focus-within:ring-indigo-500/30 dark:border-indigo-400/25 dark:bg-indigo-400/10 dark:text-indigo-300 dark:hover:bg-indigo-400/20">
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -93,15 +104,8 @@ function TimeField({ label, value, onChange }: TimeFieldProps) {
             aria-label={`Выбрать время — ${label.toLowerCase()}`}
             value={time?.value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            onClick={(e) => {
-              const picker = e.currentTarget;
-              try {
-                picker.showPicker?.();
-              } catch {
-                // Browsers without a programmatic time picker use the native control.
-              }
-            }}
-            className="absolute inset-0 h-full w-full min-w-0 cursor-pointer opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-auto [&::-webkit-calendar-picker-indicator]:w-auto [&::-webkit-calendar-picker-indicator]:m-0 [&::-webkit-calendar-picker-indicator]:p-0 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+            onClick={openNativePicker}
+            className={pickerClass}
           />
         </div>
       </div>
@@ -204,12 +208,20 @@ export default function Home() {
         <section className={cardClass} aria-label="Расчёт рабочего времени">
           <label className="flex min-w-0 flex-col gap-2">
             <span className={labelClass}>Дата</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className={`${fieldBase} max-w-full [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0`}
-            />
+            <span className={`${fieldBase} relative flex items-center justify-between gap-2`}>
+              <span aria-hidden="true">{date ? formatDate(date) : "ДД.ММ.ГГГГ"}</span>
+              <svg aria-hidden="true" className="shrink-0 text-indigo-700 dark:text-indigo-300" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="4" y="6" width="16" height="14" rx="2" />
+                <path d="M8 4v4m8-4v4M4 10h16" />
+              </svg>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                onClick={openNativePicker}
+                className={pickerClass}
+              />
+            </span>
           </label>
 
           <div className="mt-4 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
@@ -271,7 +283,11 @@ export default function Home() {
             </p>
           ) : (
             <>
-              <ul className="mt-4 flex max-h-[17.5rem] flex-col gap-2 overflow-y-auto overscroll-contain">
+              <ul
+                aria-label="История смен"
+                tabIndex={sorted.length > 3 ? 0 : undefined}
+                className="mt-4 flex max-h-52 flex-col gap-2 overflow-y-auto overscroll-y-contain rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 sm:max-h-70"
+              >
                 {sorted.map((e) => (
                   <li
                     key={e.id}
@@ -300,9 +316,9 @@ export default function Home() {
                 ))}
               </ul>
 
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-200 pt-4 dark:border-slate-700">
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Итого</p>
-                <p className="text-2xl font-bold tracking-tight tabular-nums text-slate-950 dark:text-white">
+              <div className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3.5 text-center dark:border-indigo-400/25 dark:bg-indigo-400/15">
+                <p className="text-sm font-medium text-indigo-700 dark:text-indigo-200">Итого</p>
+                <p className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums text-indigo-950 dark:text-indigo-50">
                   {formatDuration(sum)}
                 </p>
               </div>
